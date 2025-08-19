@@ -4,9 +4,12 @@ using RimWorld;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld.Planet;
+using System;
 
 namespace RationalOrganTrade
 {
+
+    //Add Faction Tag to Organ
     [HarmonyPatch(typeof(MedicalRecipesUtility), nameof(MedicalRecipesUtility.SpawnNaturalPartIfClean))]
     public static class Patch_SpawnNaturalPartIfClean
     {
@@ -29,6 +32,9 @@ namespace RationalOrganTrade
             }
         }
     }
+
+
+    // Add Faction Tag to Organ Products
     [HarmonyPatch(typeof(GenRecipe), "MakeRecipeProducts")]
     public static class MakeRecipeProducts_TagOrganFaction_Postfix
     {
@@ -68,6 +74,8 @@ namespace RationalOrganTrade
         }
     }
 
+
+    //Faction Factor to Organ Price
     [HarmonyPatch(typeof(TradeUtility), nameof(TradeUtility.GetPricePlayerSell))]
     public static class Patch_GetPricePlayerSell
     {
@@ -81,6 +89,8 @@ namespace RationalOrganTrade
         }
     }
 
+
+    //infocard display
     [HarmonyPatch(typeof(ThingDef), nameof(ThingDef.SpecialDisplayStats))]
     public static class Patch_ThingDef_SpecialDisplayStats
     {
@@ -120,43 +130,6 @@ namespace RationalOrganTrade
         }
     }
 
-
-    [HarmonyPatch(typeof(Tradeable), "InitPriceDataIfNeeded")]
-    public static class Patch_Tradeable_InitPriceData
-    {
-        [HarmonyPostfix]
-        public static void Postfix(
-            Tradeable __instance,
-            ref float ___pricePlayerBuy,
-            ref float ___pricePlayerSell)
-        {
-            Log.Warning("Entering Patch_Tradeable_InitPriceData");
-            var thing = __instance.AnyThing; // 该堆的代表物
-            if (thing == null) return;
-
-            // 只处理“器官”
-            if (thing.def.thingCategories == null ||
-                !thing.def.thingCategories.Any(c => c.defName == "BodyPartsNatural"))
-                return;
-            // Log.Warning("Success");
-            // 买/卖双方派系
-            var traderFaction = TradeSession.trader?.Faction;
-            var playerFaction = Faction.OfPlayer;
-
-            // 买入价（玩家买）：买家=玩家，卖家=商人
-            // float buyMul = OrganTradePriceHelper.FactionBasedFactor(
-            //     thing, buyer: playerFaction, seller: traderFaction);
-
-            // 卖出价（玩家卖）：买家=商人，卖家=玩家
-            float sellMul = OrganTradePriceHelper.FactionBasedFactor(
-                thing, buyer: traderFaction, seller: playerFaction);
-
-            // 应用
-            // if (buyMul != 1f) ___pricePlayerBuy *= buyMul;
-            if (sellMul != 1f) ___pricePlayerSell *= sellMul;
-        }
-    }
-
     [HarmonyPatch(typeof(Tradeable), "GetPriceTooltip")]
     public static class Patch_GetPriceTooltip
     {
@@ -179,119 +152,138 @@ namespace RationalOrganTrade
 
             string reason = OrganTradePriceHelper.ReasonText(thing, buyer);
             float factor = OrganTradePriceHelper.FactionBasedFactor(thing, buyer, seller);
-            Log.Warning("Factor : " + factor);
+            Log.Message($"{thing.LabelCap} Factor : " + factor);
             if (factor == 1f) return __result; // 无修正
 
-            string line = "Organ_TradePriceFactor".Translate(factor.ToString("F2"), reason);
+            string line = "PriceFactor".Translate(factor.ToString("F2"), reason);
             return __result + "\n" + line + "\n";
         }
         
     }
-[HarmonyPatch(typeof(TradeDeal), nameof(TradeDeal.TryExecute))]
+
+    [HarmonyPatch(typeof(TradeDeal), nameof(TradeDeal.TryExecute))]
     public static class Patch_TradeDeal_TryExecute
     {
-        // 记录一次交易中“玩家卖出的器官”
-        public class SoldOrgan
-        {
-            public Faction Origin;   // 器官来源派系（CompFactionTag）
-            public Faction Buyer;    // 商人派系（买家）
-            public int Count;        // 件数
-            public ThingDef Def;     // 显示用
-        }
 
-        // 如果你的版本没有 public IEnumerable<Tradeable> AllTradeables，
-        // 用这个 FieldRef 读私有字段 tradeables
         private static readonly AccessTools.FieldRef<TradeDeal, List<Tradeable>> _tradeablesRef =
             AccessTools.FieldRefAccess<TradeDeal, List<Tradeable>>("tradeables");
         [HarmonyPrefix]
-        static void Prefix(TradeDeal __instance, out List<SoldOrgan> __state)
+        static void Prefix(TradeDeal __instance)
         {
-            __state = new List<SoldOrgan>();
-
-            // 礼物模式不处理（游戏自带礼物好感）
-            if (TradeSession.giftMode) return;
-
-            var buyer = TradeSession.trader?.Faction;
-            if (buyer == null) return; // 无派系的商人（少数情况）→ 跳过好感逻辑
-
-            // 取 tradeables 列表：优先 AllTradeables，没有就走私有字段
             IEnumerable<Tradeable> tradeables =
                 (AccessTools.Property(typeof(TradeDeal), "AllTradeables") != null)
                     ? (IEnumerable<Tradeable>)AccessTools.PropertyGetter(typeof(TradeDeal), "AllTradeables").Invoke(__instance, null)
                     : _tradeablesRef(__instance);
-
-            foreach (var tr in tradeables)
+            // int organCount = 0;
+            // Faction playerFaction = Faction.OfPlayer;
+            var buyer = TradeSession.trader?.Faction;
+            var seller = Faction.OfPlayer;
+            // Log.Message("Entering Patch_TradeDeal_TryExecute");
+            foreach (Tradeable tradeable in tradeables)
             {
-                if (tr.ActionToDo != TradeAction.PlayerSells || tr.CountToTransfer <= 0) continue;
-
-                // 玩家卖出的“样本物”：从 colony 侧取
-                var sample = tr.thingsColony?.FirstOrDefault();
-                if (sample == null) continue;
-
-                // 仅限“器官”：
-                // 1) 官方判别：IsNaturalOrgan
-                // 2) 兜底：BodyParts 类目
-                bool isOrgan = (sample.def.IsNaturalOrgan)
-                               || (sample.def.thingCategories != null
-                                   && sample.def.thingCategories.Contains(ThingCategoryDefOf.BodyParts));
-                if (!isOrgan) continue;
-
-                var comp = sample.TryGetComp<CompFactionTag>();
-                var origin = comp?.FactionOwner;
-                if (origin == null) continue;
-
-                __state.Add(new SoldOrgan
+                if (tradeable.ActionToDo == TradeAction.PlayerSells && tradeable.ThingDef != null && tradeable.ThingDef.IsNaturalOrgan)
                 {
-                    Origin = origin,
-                    Buyer  = buyer,
-                    Count  = tr.CountToTransfer,
-                    Def    = sample.def
-                });
-            }
-        }
+                    // 累加器官数量
+                    // organCount += Math.Abs(tradeable.CountToTransfer);
 
-        [HarmonyPostfix]
-        static void Postfix(List<SoldOrgan> __state, ref bool __result, ref bool actuallyTraded)
-        {
-            // 只有“交易执行成功且确实有交易”才处理
-            if (!__result || !actuallyTraded) return;
-            if (TradeSession.giftMode) return;
-            if (__state == null || __state.Count == 0) return;
+                    // 获取该器官的来源派系
+                    var comp = tradeable.AnyThing.TryGetComp<CompFactionTag>();
 
-            foreach (var rec in __state)
-            {
-                // 卖回“原派系” → 原派系对玩家扣好感
-                if (rec.Buyer != null && rec.Origin == rec.Buyer && !rec.Origin.IsPlayer)
-                {
-                    int delta = -OrganTradeGoodwillSettings.SameFactionSellGoodwillPenalty * rec.Count;
-                    rec.Origin.TryAffectGoodwillWith(
-                        Faction.OfPlayer,
-                        delta,
-                        canSendMessage: true,
-                        canSendHostilityLetter: true,
-                        lookTarget: GlobalTargetInfo.Invalid);
-
-                    if (OrganTradeGoodwillSettings.SendMessage)
+                    var originFaction = comp?.FactionOwner;
+                    // Log.Message($"Selling organ faction {originFaction}");
+                    // 如果来源派系与玩家是同一个派系，进行好感修改
+                    if (originFaction == buyer)
                     {
-                        Messages.Message(
-                            $"你将 {rec.Count}× {rec.Def.label} 卖给了其原派系（{rec.Origin.Name}），对方愤怒（好感 {delta}）。",
-                            MessageTypeDefOf.NegativeEvent);
+                        // 对同派系卖出器官，扣除好感
+                        int goodwillChange = OrganTradeGoodwillSettings.SameFactionSellGoodwillPenalty * tradeable.CountToTransfer;
+
+                        // 修改好感度
+                        buyer.TryAffectGoodwillWith(seller, goodwillChange, true, true);
+                        if (OrganTradeGoodwillSettings.SendMessage)
+                        {
+                            Messages.Message(
+                                $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 卖给了原派系（{originFaction.Name}），对方愤怒（好感 {goodwillChange}）。",
+                                MessageTypeDefOf.NegativeEvent);
+                        }
+                    }
+
+                    if (originFaction.RelationKindWith(seller) == FactionRelationKind.Hostile)
+                    {
+                        // 对敌对派系卖出器官，增加好感
+                        int goodwillChange = OrganTradeGoodwillSettings.HostileFactionSellGoodwillBonus * tradeable.CountToTransfer;
+
+                        // 修改好感度
+                        originFaction.TryAffectGoodwillWith(seller, goodwillChange, true, true);
+                        if (OrganTradeGoodwillSettings.SendMessage)
+                        {
+                            Messages.Message(
+                                $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 卖给了敌对派系（{originFaction.Name}），对方喜悦（好感 {goodwillChange}）。",
+                                MessageTypeDefOf.NegativeEvent);
+                        }
                     }
                 }
-
-                // （可选拓展）
-                // 卖给“原派系的敌对派系”→ 给买家少量好感/或无操作
-                // else if (rec.Buyer != null && rec.Origin.HostileTo(rec.Buyer))
-                // {
-                //     rec.Buyer.TryAffectGoodwillWith(Faction.OfPlayer, +2 * rec.Count, true, false);
-                // }
             }
         }
     }
 
+    // [HarmonyPatch(typeof(FactionGiftUtility), nameof(FactionGiftUtility.GiveGift),  new Type[] { typeof(List<Tradeable>), typeof(Faction), typeof(GlobalTargetInfo) })]
+    // public static class Patch_FactionGiftUtility_GiveGift
+    // {
+    //     [HarmonyPostfix]
+    //     public static void Postfix(List<Tradeable> tradeables, Faction giveto,GlobalTargetInfo lookTarget)
+    //     {
+
+    //         if (giveto == null || tradeables == null || tradeables.Count == 0) return;
+
+    //         foreach (var tradeable in tradeables)
+    //         {
+
+    //             if (tradeable.ThingDef != null && tradeable.ThingDef.IsNaturalOrgan)
+    //             {
+    //                 var comp = tradeable.AnyThing.TryGetComp<CompFactionTag>();
+
+    //                 var originFaction = comp?.FactionOwner;
+
+    //                 // var giftReceiver = giveto;
+
+    //                 if (originFaction == giveto)
+    //                 {
+    //                     int goodwillChange = OrganTradeGoodwillSettings.SameFactionSellGoodwillPenalty * tradeable.CountToTransfer;
+
+    //                     // 修改好感度
+    //                     giveto.TryAffectGoodwillWith(Faction.OfPlayer, goodwillChange, true, true);
+    //                     if (OrganTradeGoodwillSettings.SendMessage)
+    //                     {
+    //                         Messages.Message(
+    //                             $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 送给了原派系（{originFaction.Name}），对方愤怒（好感 {goodwillChange}）。",
+    //                             MessageTypeDefOf.NegativeEvent);
+    //                     }
+    //                 }
+    //                 if (originFaction.RelationKindWith(Faction.OfPlayer) == FactionRelationKind.Hostile)
+    //                 {
+    //                     // 对敌对派系卖出器官，增加好感
+    //                     int goodwillChange = OrganTradeGoodwillSettings.HostileFactionSellGoodwillBonus * tradeable.CountToTransfer;
+
+    //                     // 修改好感度
+    //                     originFaction.TryAffectGoodwillWith(Faction.OfPlayer, goodwillChange, true, true);
+    //                     if (OrganTradeGoodwillSettings.SendMessage)
+    //                     {
+    //                         Messages.Message(
+    //                             $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 卖给了敌对派系（{originFaction.Name}），对方喜悦（好感 {goodwillChange}）。",
+    //                             MessageTypeDefOf.NegativeEvent);
+    //                     }
+    //                 }
+
+    //             }
+    //         }
+
+    //     }
+    // }
+
     public static class OrganTradeGoodwillSettings
     {
         public static int SameFactionSellGoodwillPenalty = 5; // 每个器官 -5 好感（示例）
+        public static int HostileFactionSellGoodwillBonus = 5; // 每个器官 +5 好感（示例）
         public static bool SendMessage = true;
     }
 

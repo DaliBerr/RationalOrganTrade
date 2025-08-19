@@ -15,13 +15,21 @@ namespace RationalOrganTrade
 
         public static float FactionBasedFactor(Thing thing, Faction buyer, Faction seller)
         {
-            if (thing == null) return 1f;
+            if (thing == null)
+            {
+                // Log.Error("OrganTradePriceHelper.FactionBasedFactor: thing is null");
+                return 1f;
+            }
             if (thing.def.thingCategories == null ||
-                !thing.def.thingCategories.Any(c => c.defName == "BodyPartsNatural")) return 1f;
+                !thing.def.thingCategories.Any(c => c.defName == "BodyPartsNatural"))
+            {
+                // Log.Error($"OrganTradePriceHelper.FactionBasedFactor: {thing.LabelCap} is not a natural body part");
+                return 1f;
+            }
 
             var comp = thing.TryGetComp<CompFactionTag>();
             var origin = comp?.FactionOwner;
-
+            // Log.Message($"OrganTradePriceHelper.FactionBasedFactor: thing={thing.LabelCap} origin={origin?.Name}, buyer={buyer?.Name}, seller={seller?.Name}");
             if (origin == null || buyer == null) return 1f;
 
             if (origin == buyer) return SameFactionMul;
@@ -37,7 +45,6 @@ namespace RationalOrganTrade
                     return NeutralMul;
             }
         }
-
         public static string ReasonText(Thing thing, Faction buyer)
         {
             var comp = thing.TryGetComp<CompFactionTag>();

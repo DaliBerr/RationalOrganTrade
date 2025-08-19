@@ -1,14 +1,21 @@
-using Verse;
 using HarmonyLib;
+using Verse;
+using RimWorld;
+using System.Collections.Generic;
+using System.Linq;
+using RimWorld.Planet;
+using System;
+using System.Reflection;
 
 namespace RationalOrganTrade.Startup
 {
+
     [StaticConstructorOnStartup]
-    public static class HarmonyInit
+    public class HarmonyInit : GameComponent
     {
         static HarmonyInit()
         {
-            var harmony = new Harmony("com.RationalOrganTrade");
+            var harmony = new Harmony("Aquin.RationalOrganTrade");
             harmony.PatchAll();
         }
     }

@@ -38,6 +38,14 @@ namespace RationalOrganTrade
 
             list.Label("Neutral Faction Multiplier".Translate() + $": {Settings.NeutralMul:F2}");
             Settings.NeutralMul = list.Slider(Settings.NeutralMul, 0f, 2f);
+            list.Gap();
+
+            list.Label("SameFactionSellGoodwillPenalty".Translate() + $": {Settings.SameFactionSellGoodwillPenalty}");
+            Settings.SameFactionSellGoodwillPenalty = (int)list.Slider(Settings.SameFactionSellGoodwillPenalty, 0, 20);
+            list.Gap();
+
+            list.Label("HostileFactionSellGoodwillBonus".Translate() + $": {Settings.HostileFactionSellGoodwillBonus}");
+            Settings.HostileFactionSellGoodwillBonus = (int)list.Slider(Settings.HostileFactionSellGoodwillBonus, 0, 20);
 
             list.End();
 
@@ -57,6 +65,8 @@ namespace RationalOrganTrade
 
         public int SameFactionSellGoodwillPenalty = 5;
 
+        public int HostileFactionSellGoodwillBonus = 5;
+
         public override void ExposeData()
         {
             Scribe_Values.Look(ref SameFactionMul, "SameFactionMul", 0.65f);
@@ -64,6 +74,7 @@ namespace RationalOrganTrade
             Scribe_Values.Look(ref AllyFactionMul, "AllyFactionMul", 0.85f);
             Scribe_Values.Look(ref NeutralMul, "NeutralMul", 1f);
             Scribe_Values.Look(ref SameFactionSellGoodwillPenalty, "SameFactionSellGoodwillPenalty", 5);
+            Scribe_Values.Look(ref HostileFactionSellGoodwillBonus, "HostileFactionSellGoodwillBonus", 5);
             base.ExposeData();
         }
     }
