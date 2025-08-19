@@ -1,0 +1,19 @@
+<Patch>
+  <!-- 已有 comps 的器官：直接追加 -->
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[thingCategories/li="BodyPartsNatural"]/comps</xpath>
+    <value>
+      <li Class="RationalOrganTrade.CompProperties_FactionTag" />
+    </value>
+  </Operation>
+
+  <!-- 没有 comps 节点的器官：先补一个 comps，再填 li -->
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[thingCategories/li="BodyPartsNatural" and not(comps)]</xpath>
+    <value>
+      <comps>
+        <li Class="RationalOrganTrade.CompProperties_FactionTag" />
+      </comps>
+    </value>
+  </Operation>
+</Patch>
