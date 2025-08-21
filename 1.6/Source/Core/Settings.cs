@@ -14,38 +14,38 @@ namespace RationalOrganTrade
             Settings = GetSettings<ModSettings>();
         }
 
-        public override string SettingsCategory() => "Rational Organ Trade";
+        public override string SettingsCategory() => "RationalOrganTrade".Translate();
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
             Listing_Standard list = new Listing_Standard();
             list.Begin(inRect);
 
-            list.Label("Rational Organ Trade Settings".Translate());
+            list.Label("RationalOrganTradeSettings".Translate());
             list.GapLine();
 
-            list.Label("Same Faction Multiplier".Translate() + $": {Settings.SameFactionMul:F2}");
+            list.Label("SameFactionMultiplier".Translate() + $": {Settings.SameFactionMul:F2}");
             Settings.SameFactionMul = list.Slider(Settings.SameFactionMul, 0f, 2f);
             list.Gap();
 
-            list.Label("Enemy Faction Multiplier".Translate() + $": {Settings.EnemyFactionMul:F2}");
+            list.Label("EnemyFactionMultiplier".Translate() + $": {Settings.EnemyFactionMul:F2}");
             Settings.EnemyFactionMul = list.Slider(Settings.EnemyFactionMul, 0f, 2f);
             list.Gap();
 
-            list.Label("Ally Faction Multiplier".Translate() + $": {Settings.AllyFactionMul:F2}");
+            list.Label("AllyFactionMultiplier".Translate() + $": {Settings.AllyFactionMul:F2}");
             Settings.AllyFactionMul = list.Slider(Settings.AllyFactionMul, 0f, 2f);
             list.Gap();
 
-            list.Label("Neutral Faction Multiplier".Translate() + $": {Settings.NeutralMul:F2}");
+            list.Label("NeutralFactionMultiplier".Translate() + $": {Settings.NeutralMul:F2}");
             Settings.NeutralMul = list.Slider(Settings.NeutralMul, 0f, 2f);
             list.Gap();
 
             list.Label("SameFactionSellGoodwillPenalty".Translate() + $": {Settings.SameFactionSellGoodwillPenalty}");
-            Settings.SameFactionSellGoodwillPenalty = (int)list.Slider(Settings.SameFactionSellGoodwillPenalty, 0, 20);
+            Settings.SameFactionSellGoodwillPenalty = (int)list.Slider(Settings.SameFactionSellGoodwillPenalty, 0, 25);
             list.Gap();
 
             list.Label("HostileFactionSellGoodwillBonus".Translate() + $": {Settings.HostileFactionSellGoodwillBonus}");
-            Settings.HostileFactionSellGoodwillBonus = (int)list.Slider(Settings.HostileFactionSellGoodwillBonus, 0, 20);
+            Settings.HostileFactionSellGoodwillBonus = (int)list.Slider(Settings.HostileFactionSellGoodwillBonus, 0, 25);
 
             list.End();
 
@@ -66,6 +66,10 @@ namespace RationalOrganTrade
         public int SameFactionSellGoodwillPenalty = 5;
 
         public int HostileFactionSellGoodwillBonus = 5;
+
+        // public  int SameFactionSellGoodwillPenalty = 5; // 每个器官 -5 好感（示例）
+        // public  int HostileFactionSellGoodwillBonus = 5; // 每个器官 +5 好感（示例）
+        // public  bool SendMessage = true;
 
         public override void ExposeData()
         {

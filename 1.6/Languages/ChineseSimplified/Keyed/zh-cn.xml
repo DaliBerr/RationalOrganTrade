@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+    <Organ_OriginFaction>所属派系</Organ_OriginFaction>
+    <unknown>未知</unknown>
+    <Organ_OriginFaction_Report>这个器官所属原主对应的派系，这会影响交易价格以及好感度</Organ_OriginFaction_Report>
+    <PriceFactor>派系影响系数：{0}</PriceFactor>
+
+    <TradeMessage_SellToSameFaction>你将 {0} x {1} 卖给了原派系 {2}，他们很生气，导致了 {3} 的好感下降。</TradeMessage_SellToSameFaction>
+    <TradeMessage_SellToHostileFaction>你将 {0} x {1} 卖给了敌对派系 {2}，他们很高兴，导致了 {3} 的好感提升。</TradeMessage_SellToHostileFaction>
+
+
+    <RationalOrganTrade>合理的器官交易</RationalOrganTrade>
+
+    <RationalOrganTradeSettings>“合理的器官交易”设置</RationalOrganTradeSettings>
+    <SameFactionMultiplier>同派系交易倍率</SameFactionMultiplier>
+    <EnemyFactionMultiplier>敌对派系交易倍率</EnemyFactionMultiplier>
+    <AllyFactionMultiplier>盟友派系交易倍率</AllyFactionMultiplier>
+    <NeutralFactionMultiplier>中立派系交易倍率</NeutralFactionMultiplier>
+    <SameFactionSellGoodwillPenalty>同派系出售好感度惩罚</SameFactionSellGoodwillPenalty>
+    <HostileFactionSellGoodwillBonus>敌对派系出售好感度奖励</HostileFactionSellGoodwillBonus>
+</LanguageData>

@@ -8,10 +8,10 @@ namespace RationalOrganTrade
     public static class OrganTradePriceHelper
     {
         public static ModSettings Settings => RationalOrganTradeMod.Settings;
-        public static float SameFactionMul = Settings.SameFactionMul;   // 卖回器官给其“原派系”：降价系数（示例 0.75）
-        public static float EnemyFactionMul = Settings.EnemyFactionMul;  // 卖给“原派系的敌对派系”：涨价系数（示例 1.35）
-        public static float AllyFactionMul = Settings.AllyFactionMul;    // 卖给“原派系的盟友”：略降（示例 0.9）
-        public static float NeutralMul = Settings.NeutralMul;        // 其他情况
+        public static float SameFactionMul = Settings.SameFactionMul;   
+        public static float EnemyFactionMul = Settings.EnemyFactionMul;  
+        public static float AllyFactionMul = Settings.AllyFactionMul;    
+        public static float NeutralMul = Settings.NeutralMul;       
 
         public static float FactionBasedFactor(Thing thing, Faction buyer, Faction seller)
         {

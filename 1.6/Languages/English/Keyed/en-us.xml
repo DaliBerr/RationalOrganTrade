@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+    <Organ_OriginFaction>Origin Faction</Organ_OriginFaction>
+    <unknown>Unknown</unknown>
+    <Organ_OriginFaction_Report>The faction of the original owner of this organ, which affects the trade price and goodwill.</Organ_OriginFaction_Report>
+    <PriceFactor>Faction impact factor: {0}</PriceFactor>
+
+    <TradeMessage_SellToSameFaction>You sold {0} x {1} to the original faction {2}, they are very upset, causing a decrease in {3}’s goodwill.</TradeMessage_SellToSameFaction>
+    <TradeMessage_SellToHostileFaction>You sold {0} x {1} to the hostile faction {2}, they are pleased, causing an increase in {3}’s goodwill.</TradeMessage_SellToHostileFaction>
+
+    <RationalOrganTrade>Rational Organ Trade</RationalOrganTrade>
+
+    <RationalOrganTradeSettings>"Rational Organ Trade" Settings</RationalOrganTradeSettings>
+    <SameFactionMultiplier>Same Faction Trade Multiplier</SameFactionMultiplier>
+    <EnemyFactionMultiplier>Hostile Faction Trade Multiplier</EnemyFactionMultiplier>
+    <AllyFactionMultiplier>Ally Faction Trade Multiplier</AllyFactionMultiplier>
+    <NeutralFactionMultiplier>Neutral Faction Trade Multiplier</NeutralFactionMultiplier>
+    <SameFactionSellGoodwillPenalty>Same Faction Sell Goodwill Penalty</SameFactionSellGoodwillPenalty>
+    <HostileFactionSellGoodwillBonus>Hostile Faction Sell Goodwill Bonus</HostileFactionSellGoodwillBonus>
+</LanguageData>

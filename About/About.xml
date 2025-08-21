@@ -2,7 +2,48 @@
   <name>Rational Organ Trade</name>
   <author>Aquin</author>
   <description>
-    
+    Rational Organ Trade
+      This mod adds an origin faction tag to all organs, which affects trade prices and goodwill with the trading factions（including pot）. You can adjust the trade price modifiers and goodwill values in the settings.
+
+      By default:
+
+      The price modifier for same faction trade is set to 0.65.
+
+      The price modifier for hostile faction trade is set to 1.35.
+
+      The price modifier for ally faction trade is set to 0.85.
+
+      The price modifier for neutral faction trade is set to 1.0.
+
+      The goodwill penalty for selling to the same faction is set to -5.
+
+      The goodwill bonus for selling to hostile factions is set to +5.
+
+      Joining Midway?
+      You can join or remove at any time. The faction tags added will only apply to organs harvested after joining.
+
+      Compatibility?
+      There may be compatibility issues with other mods that modify prices; I haven’t tested it, but theoretically, there shouldn’t be any problems.
+      It should be compatible with all other mods that add organs.
+
+    合理的器官交易
+
+    器官记得它来自哪里。价格与好感，因派系而变。
+
+    这个mod给所有的器官添加了所属原主的派系标签，这会影响到交易价格以及和交易派系的好感度（包括运输仓送礼），
+    可以在设置里调整交易价格的修正倍率和好感数值。
+
+    ##我没有修改通过运输仓发送礼物导致的好感度修改，因为我遇到了一个技术问题，无法使修改应用，我希望我有一天能够解决它##
+    默认情况下：
+      将同派系交易的价格修正倍率设置为0.65，将敌对派系交易的价格修正倍率设置为1.35，将盟友派系交易的价格修正倍率设置为0.85，将中立派系交易的价格修正倍率设置为1.0。
+      将同派系出售好感度惩罚设置为-5，将敌对派系出售好感度奖励设置为+5。
+
+    中途加入？
+      任何时候都可以加入和移除，添加的派系标签只对加入后获取的器官有效。
+
+    兼容性？
+      可能与修改价格的其他mod有兼容问题，我没有测试，理论上不会出问题。
+      应该兼容所有其他mod添加的器官。
   </description>
   <packageId>Aquin.RationalOrganTrade</packageId>
   <modDependencies>

@@ -9,11 +9,9 @@ using System;
 namespace RationalOrganTrade
 {
 
-    //Add Faction Tag to Organ
     [HarmonyPatch(typeof(MedicalRecipesUtility), nameof(MedicalRecipesUtility.SpawnNaturalPartIfClean))]
     public static class Patch_SpawnNaturalPartIfClean
     {
-        // static bool Prepare() => !CompatUtil.AutopsyLoaded;
         [HarmonyPostfix]
         // 原函数签名：
         // public static Thing SpawnNaturalPartIfClean(Pawn pawn, BodyPartRecord part, IntVec3 pos, Map map)
@@ -23,9 +21,7 @@ namespace RationalOrganTrade
             {
                 return;
             }
-            // Log.Error("Entering Patch_SpawnNaturalPartIfClean");
             var comp = __result.TryGetComp<CompFactionTag>();
-            // Log.Message(comp);
             if (comp != null && comp.FactionOwner == null)
             {
                 comp.FactionOwner = pawn?.Faction; // 允许为空（未知派系）
@@ -52,7 +48,6 @@ namespace RationalOrganTrade
         {
             if (__result == null || ingredients == null) return;
 
-            // 只要配方原料里含尸体就处理（通常只会有一个）
             var corpse = ingredients.OfType<Corpse>().FirstOrDefault();
             if (corpse == null) return;
 
@@ -79,8 +74,6 @@ namespace RationalOrganTrade
     [HarmonyPatch(typeof(TradeUtility), nameof(TradeUtility.GetPricePlayerSell))]
     public static class Patch_GetPricePlayerSell
     {
-        // 常见签名：GetPricePlayerSell(Thing thing, float priceFactor, bool applyTradeSkill)
-        // 若你版本签名不同，可只列出 Thing 参数，其余用 __args 取或多写一个 Overload Patch。
         public static void Postfix(ref float __result, Thing thing)
         {
             var buyer = TradeSession.trader?.Faction;
@@ -95,7 +88,6 @@ namespace RationalOrganTrade
     public static class Patch_ThingDef_SpecialDisplayStats
     {
         [HarmonyPostfix]
-        // Postfix 把原枚举“接上去”，然后追加我们的一条
         public static IEnumerable<StatDrawEntry> Postfix(IEnumerable<StatDrawEntry> __result, StatRequest req, ThingDef __instance)
         {
             foreach (var e in __result) yield return e;
@@ -108,7 +100,7 @@ namespace RationalOrganTrade
             var comp = thing.TryGetComp<CompFactionTag>();
             if (comp == null) yield break;
 
-            string label = "Organ_OriginFaction".Translate();           // 或直接写 "所属派系"
+            string label = "Organ_OriginFaction".Translate();           
             string value = comp.FactionOwner?.Name ?? "unknown".Translate();
             string report = "Organ_OriginFaction_Report".Translate();
 
@@ -136,26 +128,25 @@ namespace RationalOrganTrade
         [HarmonyPostfix]
         public static string Postfix(string __result, Tradeable __instance)
         {
-            var thing = __instance.AnyThing; // 该堆的代表物
+            var thing = __instance.AnyThing; 
 
 
             if (thing == null) return __result;
-            // Log.Warning("ESSS");
-            // 只处理“器官”
+
+
             if (thing.def.thingCategories == null ||
                 !thing.def.thingCategories.Any(c => c.defName == "BodyPartsNatural"))
                 return __result;
-            // Log.Warning("Entering Patch_GetPriceTooltip");
             
             var buyer = TradeSession.trader?.Faction;
             var seller = Faction.OfPlayer;
 
             string reason = OrganTradePriceHelper.ReasonText(thing, buyer);
             float factor = OrganTradePriceHelper.FactionBasedFactor(thing, buyer, seller);
-            Log.Message($"{thing.LabelCap} Factor : " + factor);
+            // Log.Message($"{thing.LabelCap} Factor : " + factor);
             if (factor == 1f) return __result; // 无修正
 
-            string line = "PriceFactor".Translate(factor.ToString("F2"), reason);
+            string line = "PriceFactor: x".Translate(factor.ToString("F2"), reason);
             return __result + "\n" + line + "\n";
         }
         
@@ -164,76 +155,79 @@ namespace RationalOrganTrade
     [HarmonyPatch(typeof(TradeDeal), nameof(TradeDeal.TryExecute))]
     public static class Patch_TradeDeal_TryExecute
     {
-
+        public static ModSettings Settings => RationalOrganTradeMod.Settings;
         private static readonly AccessTools.FieldRef<TradeDeal, List<Tradeable>> _tradeablesRef =
             AccessTools.FieldRefAccess<TradeDeal, List<Tradeable>>("tradeables");
         [HarmonyPrefix]
         static void Prefix(TradeDeal __instance)
         {
+            
             IEnumerable<Tradeable> tradeables =
                 (AccessTools.Property(typeof(TradeDeal), "AllTradeables") != null)
                     ? (IEnumerable<Tradeable>)AccessTools.PropertyGetter(typeof(TradeDeal), "AllTradeables").Invoke(__instance, null)
                     : _tradeablesRef(__instance);
-            // int organCount = 0;
-            // Faction playerFaction = Faction.OfPlayer;
+
+
             var buyer = TradeSession.trader?.Faction;
             var seller = Faction.OfPlayer;
-            // Log.Message("Entering Patch_TradeDeal_TryExecute");
+
+
             foreach (Tradeable tradeable in tradeables)
             {
                 if (tradeable.ActionToDo == TradeAction.PlayerSells && tradeable.ThingDef != null && tradeable.ThingDef.IsNaturalOrgan)
                 {
-                    // 累加器官数量
-                    // organCount += Math.Abs(tradeable.CountToTransfer);
 
-                    // 获取该器官的来源派系
                     var comp = tradeable.AnyThing.TryGetComp<CompFactionTag>();
 
                     var originFaction = comp?.FactionOwner;
-                    // Log.Message($"Selling organ faction {originFaction}");
-                    // 如果来源派系与玩家是同一个派系，进行好感修改
+
                     if (originFaction == buyer)
                     {
-                        // 对同派系卖出器官，扣除好感
-                        int goodwillChange = OrganTradeGoodwillSettings.SameFactionSellGoodwillPenalty * tradeable.CountToTransfer;
 
-                        // 修改好感度
+                        int goodwillChange = Settings.SameFactionSellGoodwillPenalty * tradeable.CountToTransfer;
+
                         buyer.TryAffectGoodwillWith(seller, goodwillChange, true, true);
-                        if (OrganTradeGoodwillSettings.SendMessage)
-                        {
-                            Messages.Message(
-                                $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 卖给了原派系（{originFaction.Name}），对方愤怒（好感 {goodwillChange}）。",
-                                MessageTypeDefOf.NegativeEvent);
-                        }
+
+                        Messages.Message("TradeMessage_SellToSameFaction".Translate(
+                            Math.Abs(tradeable.CountToTransfer),
+                            tradeable.ThingDef.label,
+                            originFaction.Name,
+                            goodwillChange
+                        ), MessageTypeDefOf.NegativeEvent);
+                        
+                        // return;
                     }
 
-                    if (originFaction.RelationKindWith(seller) == FactionRelationKind.Hostile)
+                    else if (originFaction.RelationKindWith(buyer) == FactionRelationKind.Hostile)
                     {
-                        // 对敌对派系卖出器官，增加好感
-                        int goodwillChange = OrganTradeGoodwillSettings.HostileFactionSellGoodwillBonus * tradeable.CountToTransfer;
+                        int goodwillChange = -Settings.HostileFactionSellGoodwillBonus * tradeable.CountToTransfer;
 
-                        // 修改好感度
-                        originFaction.TryAffectGoodwillWith(seller, goodwillChange, true, true);
-                        if (OrganTradeGoodwillSettings.SendMessage)
-                        {
-                            Messages.Message(
-                                $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 卖给了敌对派系（{originFaction.Name}），对方喜悦（好感 {goodwillChange}）。",
-                                MessageTypeDefOf.NegativeEvent);
-                        }
+                        buyer.TryAffectGoodwillWith(seller, goodwillChange, true, true);
+
+                        Messages.Message("TradeMessage_SellToHostileFaction".Translate(
+                            Math.Abs(tradeable.CountToTransfer),
+                            tradeable.ThingDef.label,
+                            originFaction.Name,
+                            goodwillChange
+                        ), MessageTypeDefOf.PositiveEvent);
+                        
                     }
                 }
             }
         }
     }
 
-    // [HarmonyPatch(typeof(FactionGiftUtility), nameof(FactionGiftUtility.GiveGift),  new Type[] { typeof(List<Tradeable>), typeof(Faction), typeof(GlobalTargetInfo) })]
+    // [HarmonyPatch(typeof(FactionGiftUtility), nameof(FactionGiftUtility.GiveGift), new Type[] { typeof(List<Tradeable>), typeof(Faction), typeof(GlobalTargetInfo) })]
+    // // [HarmonyPriority(Priority.First)]
     // public static class Patch_FactionGiftUtility_GiveGift
     // {
-    //     [HarmonyPostfix]
-    //     public static void Postfix(List<Tradeable> tradeables, Faction giveto,GlobalTargetInfo lookTarget)
-    //     {
+    //     public static ModSettings Settings => RationalOrganTradeMod.Settings;
 
-    //         if (giveto == null || tradeables == null || tradeables.Count == 0) return;
+    //     [HarmonyPrefix]
+    //     public static void Prefix(List<Tradeable> tradeables, Faction giveTo, GlobalTargetInfo lookTarget)
+    //     {
+    //         // Log.Warning("Entering Give Gift");
+    //         if (giveTo == null || tradeables == null || tradeables.Count == 0) return;
 
     //         foreach (var tradeable in tradeables)
     //         {
@@ -246,32 +240,31 @@ namespace RationalOrganTrade
 
     //                 // var giftReceiver = giveto;
 
-    //                 if (originFaction == giveto)
+    //                 if (originFaction == giveTo)
     //                 {
-    //                     int goodwillChange = OrganTradeGoodwillSettings.SameFactionSellGoodwillPenalty * tradeable.CountToTransfer;
+    //                     int goodwillChange = Settings.SameFactionSellGoodwillPenalty * tradeable.CountToTransfer;
 
     //                     // 修改好感度
-    //                     giveto.TryAffectGoodwillWith(Faction.OfPlayer, goodwillChange, true, true);
-    //                     if (OrganTradeGoodwillSettings.SendMessage)
-    //                     {
-    //                         Messages.Message(
-    //                             $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 送给了原派系（{originFaction.Name}），对方愤怒（好感 {goodwillChange}）。",
-    //                             MessageTypeDefOf.NegativeEvent);
-    //                     }
+    //                     giveTo.TryAffectGoodwillWith(Faction.OfPlayer, goodwillChange, true, true);
+
+            
+    //                     Messages.Message(
+    //                         $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 送给了原派系（{originFaction.Name}），对方愤怒（好感 {goodwillChange}）。",
+    //                         MessageTypeDefOf.NegativeEvent);
+                        
     //                 }
     //                 if (originFaction.RelationKindWith(Faction.OfPlayer) == FactionRelationKind.Hostile)
     //                 {
     //                     // 对敌对派系卖出器官，增加好感
-    //                     int goodwillChange = OrganTradeGoodwillSettings.HostileFactionSellGoodwillBonus * tradeable.CountToTransfer;
+    //                     int goodwillChange = Settings.HostileFactionSellGoodwillBonus * tradeable.CountToTransfer;
 
     //                     // 修改好感度
     //                     originFaction.TryAffectGoodwillWith(Faction.OfPlayer, goodwillChange, true, true);
-    //                     if (OrganTradeGoodwillSettings.SendMessage)
-    //                     {
+
     //                         Messages.Message(
     //                             $"你将 {Math.Abs(tradeable.CountToTransfer)}× {tradeable.ThingDef.label} 卖给了敌对派系（{originFaction.Name}），对方喜悦（好感 {goodwillChange}）。",
     //                             MessageTypeDefOf.NegativeEvent);
-    //                     }
+                        
     //                 }
 
     //             }
@@ -280,11 +273,57 @@ namespace RationalOrganTrade
     //     }
     // }
 
-    public static class OrganTradeGoodwillSettings
+
+    [HarmonyPatch(typeof(TransportersArrivalAction_GiveGift), nameof(TransportersArrivalAction_GiveGift.Arrived))]
+    public static class Patch_TransportersArrivalAction_GiveGift_Arrived
     {
-        public static int SameFactionSellGoodwillPenalty = 5; // 每个器官 -5 好感（示例）
-        public static int HostileFactionSellGoodwillBonus = 5; // 每个器官 +5 好感（示例）
-        public static bool SendMessage = true;
+        private static readonly AccessTools.FieldRef<TransportersArrivalAction_GiveGift, Settlement> _settlementRef =
+            AccessTools.FieldRefAccess<TransportersArrivalAction_GiveGift, Settlement>("settlement");
+
+
+        [HarmonyPrefix]
+        public static void Prefix(List<ActiveTransporterInfo> transporters, PlanetTile tile, TransportersArrivalAction_GiveGift __instance)
+        {
+            // Log.Warning("Entering TransportersArrivalAction_GiveGift.Arrived");
+            var seller = Faction.OfPlayer;
+            Settlement settlement = _settlementRef(__instance);
+            // Log.Message($"{settlement.Faction}");
+            foreach (var transporter in transporters)
+            {
+                foreach (var item in transporter.innerContainer) {
+                    if(item.def.thingCategories == null || !item.def.thingCategories.Any(c => c.defName == "BodyPartsNatural"))
+                        continue;
+
+                    var comp = item.TryGetComp<CompFactionTag>();
+                    if (comp != null && comp.FactionOwner != null)
+                    {
+                        var originFaction = comp.FactionOwner;
+                        if (originFaction == settlement.Faction)
+                        {
+                            int goodwillChange = -RationalOrganTradeMod.Settings.SameFactionSellGoodwillPenalty * Math.Abs(item.stackCount);
+                            settlement.Faction.TryAffectGoodwillWith(seller, goodwillChange, true, true);
+                            Messages.Message("TradeMessage_SellToSameFaction".Translate(
+                                Math.Abs(item.stackCount),
+                                item.LabelCap,
+                                originFaction.Name,
+                                goodwillChange
+                            ), MessageTypeDefOf.NegativeEvent);
+                        }
+                        else if (originFaction.RelationKindWith(settlement.Faction) == FactionRelationKind.Hostile)
+                        {
+                            int goodwillChange = RationalOrganTradeMod.Settings.HostileFactionSellGoodwillBonus * Math.Abs(item.stackCount);
+                            settlement.Faction.TryAffectGoodwillWith(seller, goodwillChange, true, true);
+                            Messages.Message("TradeMessage_SellToHostileFaction".Translate(
+                                Math.Abs(item.stackCount),
+                                item.LabelCap,
+                                originFaction.Name,
+                                goodwillChange
+                            ), MessageTypeDefOf.PositiveEvent);
+                        }
+                    }
+                }
+            }
+        }
     }
 
 }
